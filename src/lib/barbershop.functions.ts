@@ -1,6 +1,7 @@
 import { createServerFn } from "@tanstack/react-start";
 import { createClient } from "@supabase/supabase-js";
 
+import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
 import type { Database } from "@/integrations/supabase/types";
 import type { Agendamento, Cliente } from "./barbershop";
 import { readAllAppointments, readAllClients } from "./barbershop.server";
@@ -8,14 +9,15 @@ import { readAllAppointments, readAllClients } from "./barbershop.server";
 export type BarbershopDataResult =
   { ok: true; agendamentos: Agendamento[]; clientes: Cliente[] } | { ok: false };
 
-export const getBarbershopData = createServerFn({ method: "GET" }).handler(
-  async (): Promise<BarbershopDataResult> => {
+export const getBarbershopData = createServerFn({ method: "GET" })
+  .middleware([requireSupabaseAuth])
+  .handler(async (): Promise<BarbershopDataResult> => {
     try {
       const url = process.env["SUPABASE_URL"];
-      const key = process.env["SUPABASE_PUBLISHABLE_KEY"];
+      const key = process.env["SUPABASE_SERVICE_ROLE_KEY"];
       if (!url || !key) return { ok: false };
 
-      const publicClient = createClient<Database>(url, key, {
+      const adminClient = createClient<Database>(url, key, {
         auth: {
           storage: undefined,
           persistSession: false,
@@ -34,13 +36,12 @@ export const getBarbershopData = createServerFn({ method: "GET" }).handler(
       });
 
       const [agendamentos, clientes] = await Promise.all([
-        readAllAppointments(publicClient),
-        readAllClients(publicClient),
+        readAllAppointments(adminClient),
+        readAllClients(adminClient),
       ]);
 
       return { ok: true, agendamentos, clientes };
     } catch {
       return { ok: false };
     }
-  },
-);
+  });

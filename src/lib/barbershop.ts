@@ -1,7 +1,25 @@
-import type { Tables } from "@/integrations/supabase/types";
+export type Agendamento = {
+  id: string;
+  phone: string;
+  name: string;
+  service: string;
+  price: number;
+  date: string;
+  time: string;
+  status: string;
+  criadoEm: number;
+  canceladoEm: number | null;
+};
 
-export type Agendamento = Tables<"agendamentos">;
-export type Cliente = Tables<"clientes">;
+export type Cliente = {
+  id: string;
+  phone: string;
+  name: string;
+  cancelamentos: number[];
+  bloqueadoAte: number | null;
+  criadoEm: number;
+};
+
 export type StatusFilter = "todos" | "ativo" | "cancelado";
 
 const THIRTY_DAYS_MS = 30 * 24 * 60 * 60 * 1000;
@@ -91,14 +109,32 @@ export function isClientBlocked(client: Cliente, nowMs: number): boolean {
   return client.bloqueadoAte !== null && client.bloqueadoAte > nowMs;
 }
 
+export function summarizeActiveAppointments(appointments: Agendamento[]): {
+  count: number;
+  total: number;
+} {
+  return appointments.reduce(
+    (accumulator, appointment) =>
+      appointment.status === "ativo"
+        ? {
+            count: accumulator.count + 1,
+            total: accumulator.total + appointment.price,
+          }
+        : accumulator,
+    { count: 0, total: 0 },
+  );
+}
+
 export function getDashboardSummary(appointments: Agendamento[], clients: Cliente[], now: Date) {
   const today = getLocalDateKey(now);
   const nowMs = now.getTime();
+  const todayActive = appointments.filter(
+    (appointment) => appointment.date === today && appointment.status === "ativo",
+  );
 
   return {
-    today: appointments.filter(
-      (appointment) => appointment.date === today && appointment.status === "ativo",
-    ).length,
+    today: todayActive.length,
+    todayRevenue: todayActive.reduce((sum, appointment) => sum + appointment.price, 0),
     active: appointments.filter((appointment) => appointment.status === "ativo").length,
     cancelled: appointments.filter((appointment) => appointment.status === "cancelado").length,
     clients: clients.length,

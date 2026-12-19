@@ -1,21 +1,30 @@
 import { queryOptions, useSuspenseQuery } from "@tanstack/react-query";
-import { createFileRoute, Link, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
 import {
+  createFileRoute,
+  Link,
+  redirect,
+  useRouter,
+  type ErrorComponentProps,
+} from "@tanstack/react-router";
+import {
+  Banknote,
   CalendarCheck2,
   CalendarDays,
   CalendarX2,
   CircleAlert,
   Eraser,
   LoaderCircle,
+  LogOut,
   RefreshCw,
   ShieldBan,
   UsersRound,
 } from "lucide-react";
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import { z } from "zod";
 
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { supabase } from "@/integrations/supabase/client";
 import { getBarbershopData } from "@/lib/barbershop.functions";
 import {
   countRecentCancellations,
@@ -27,6 +36,7 @@ import {
   getDashboardSummary,
   isClientBlocked,
   sortClients,
+  summarizeActiveAppointments,
   type StatusFilter,
 } from "@/lib/barbershop";
 
@@ -43,7 +53,14 @@ const barbershopQueryOptions = queryOptions({
 });
 
 export const Route = createFileRoute("/")({
+  ssr: false,
   validateSearch: searchSchema,
+  beforeLoad: async () => {
+    const { data } = await supabase.auth.getSession();
+    if (!data.session) {
+      throw redirect({ to: "/login" });
+    }
+  },
   loader: ({ context }) => context.queryClient.ensureQueryData(barbershopQueryOptions),
   component: BarbershopDashboard,
   pendingComponent: DashboardPending,
@@ -116,6 +133,15 @@ function DashboardNotFound() {
 }
 
 function PageHeader({ loading, onRefresh }: { loading: boolean; onRefresh: () => void }) {
+  const router = useRouter();
+  const [signingOut, setSigningOut] = useState(false);
+
+  async function handleSignOut() {
+    setSigningOut(true);
+    await supabase.auth.signOut();
+    await router.navigate({ to: "/login", replace: true });
+  }
+
   return (
     <header className="brand-banner relative overflow-hidden rounded-3xl border border-white/10 bg-primary px-6 py-8 text-white sm:px-8 sm:py-10">
       <div className="relative z-10 flex flex-col gap-7 sm:flex-row sm:items-center sm:justify-between">
@@ -130,18 +156,33 @@ function PageHeader({ loading, onRefresh }: { loading: boolean; onRefresh: () =>
             Painel de consulta · somente leitura
           </p>
         </div>
-        <Button
-          type="button"
-          onClick={onRefresh}
-          disabled={loading}
-          className="h-11 shrink-0 self-start rounded-full border border-gold/60 bg-primary px-5 text-primary-foreground shadow-sm hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-primary sm:self-auto"
-        >
-          <RefreshCw
-            className={loading ? "motion-safe:animate-spin" : undefined}
-            aria-hidden="true"
-          />
-          Atualizar
-        </Button>
+        <div className="flex shrink-0 items-center gap-2 self-start sm:self-auto">
+          <Button
+            type="button"
+            onClick={onRefresh}
+            disabled={loading}
+            className="h-11 shrink-0 rounded-full border border-gold/60 bg-primary px-5 text-primary-foreground shadow-sm hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-gold focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          >
+            <RefreshCw
+              className={loading ? "motion-safe:animate-spin" : undefined}
+              aria-hidden="true"
+            />
+            Atualizar
+          </Button>
+          <Button
+            type="button"
+            onClick={handleSignOut}
+            disabled={signingOut}
+            className="h-11 shrink-0 rounded-full border border-white/25 bg-transparent px-5 text-primary-foreground shadow-sm hover:bg-white/10 focus-visible:ring-2 focus-visible:ring-white/60 focus-visible:ring-offset-2 focus-visible:ring-offset-primary"
+          >
+            {signingOut ? (
+              <LoaderCircle className="motion-safe:animate-spin" aria-hidden="true" />
+            ) : (
+              <LogOut aria-hidden="true" />
+            )}
+            Sair
+          </Button>
+        </div>
       </div>
     </header>
   );
@@ -154,7 +195,7 @@ function SummaryCard({
   className = "",
 }: {
   label: string;
-  value: number;
+  value: number | string;
   icon: ReactNode;
   className?: string;
 }) {
@@ -224,6 +265,7 @@ function BarbershopDashboard() {
   const now = new Date();
   const summary = getDashboardSummary(data.agendamentos, data.clientes, now);
   const appointments = filterAppointments(data.agendamentos, statusFilter, selectedDate);
+  const filteredSummary = summarizeActiveAppointments(appointments);
   const clients = sortClients(data.clientes);
 
   return (
@@ -242,7 +284,12 @@ function BarbershopDashboard() {
         )}
       </div>
 
-      <section aria-label="Resumo" className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-5">
+      <section aria-label="Resumo" className="mt-3 grid grid-cols-2 gap-4 lg:grid-cols-3 xl:grid-cols-6">
+        <SummaryCard
+          label="Faturamento de hoje"
+          value={formatPrice(summary.todayRevenue)}
+          icon={<Banknote className="size-5" aria-hidden="true" />}
+        />
         <SummaryCard
           label="Agendamentos de hoje"
           value={summary.today}
@@ -266,7 +313,6 @@ function BarbershopDashboard() {
         <SummaryCard
           label="Clientes bloqueados"
           value={summary.blocked}
-          className="col-span-2 lg:col-span-1"
           icon={<ShieldBan className="size-5 text-danger" aria-hidden="true" />}
         />
       </section>
@@ -414,6 +460,20 @@ function BarbershopDashboard() {
                   )}
                 </tbody>
               </table>
+            </div>
+
+            <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-1 border-t bg-secondary/35 px-6 py-4 text-sm">
+              <p className="text-muted-foreground">
+                {appointments.length}{" "}
+                {appointments.length === 1 ? "agendamento listado" : "agendamentos listados"}
+              </p>
+              <p className="font-semibold">
+                Faturamento do período: {formatPrice(filteredSummary.total)}
+                <span className="ml-2 font-normal text-muted-foreground">
+                  ({filteredSummary.count}{" "}
+                  {filteredSummary.count === 1 ? "serviço ativo" : "serviços ativos"})
+                </span>
+              </p>
             </div>
           </TabsContent>
 

@@ -14,7 +14,7 @@ export async function readAllAppointments(
   while (true) {
     const { data, error } = await client
       .from("agendamentos")
-      .select("id, phone, name, service, price, date, time, status, criadoEm, canceladoEm")
+      .select("id, phone, name, service, price, date, time, status, criado_em, cancelado_em")
       .order("date")
       .order("time")
       .order("id")
@@ -23,7 +23,20 @@ export async function readAllAppointments(
     if (error) throw error;
     if (data.length === 0) return rows;
 
-    rows.push(...data);
+    rows.push(
+      ...data.map((row) => ({
+        id: row.id,
+        phone: row.phone,
+        name: row.name,
+        service: row.service,
+        price: row.price,
+        date: row.date,
+        time: row.time,
+        status: row.status,
+        criadoEm: row.criado_em,
+        canceladoEm: row.cancelado_em,
+      })),
+    );
     offset += data.length;
   }
 }
@@ -35,15 +48,24 @@ export async function readAllClients(client: SupabaseClient<Database>): Promise<
   while (true) {
     const { data, error } = await client
       .from("clientes")
-      .select("id, phone, name, cancelamentos, bloqueadoAte, criadoEm")
+      .select("phone, name, cancelamentos, bloqueado_ate, criado_em")
       .order("name")
-      .order("id")
+      .order("phone")
       .range(offset, offset + PAGE_SIZE - 1);
 
     if (error) throw error;
     if (data.length === 0) return rows;
 
-    rows.push(...data);
+    rows.push(
+      ...data.map((row) => ({
+        id: row.phone,
+        phone: row.phone,
+        name: row.name,
+        cancelamentos: row.cancelamentos,
+        bloqueadoAte: row.bloqueado_ate,
+        criadoEm: row.criado_em,
+      })),
+    );
     offset += data.length;
   }
 }

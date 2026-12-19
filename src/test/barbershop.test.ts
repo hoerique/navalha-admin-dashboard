@@ -9,6 +9,7 @@ import {
   getDashboardSummary,
   getLocalDateKey,
   sortClients,
+  summarizeActiveAppointments,
 } from "@/lib/barbershop";
 
 function appointment(overrides: Partial<Agendamento> = {}): Agendamento {
@@ -55,11 +56,23 @@ describe("regras do painel", () => {
     expect(getLocalDateKey(now)).toBe("2026-12-23");
     expect(getDashboardSummary(appointments, clients, now)).toEqual({
       today: 1,
+      todayRevenue: 40,
       active: 2,
       cancelled: 1,
       clients: 2,
       blocked: 1,
     });
+  });
+
+  it("soma o faturamento apenas dos agendamentos ativos", () => {
+    const appointments = [
+      appointment({ id: "a", price: 40 }),
+      appointment({ id: "b", price: 60, service: "Corte + Barba" }),
+      appointment({ id: "c", price: 25, status: "cancelado" }),
+    ];
+
+    expect(summarizeActiveAppointments(appointments)).toEqual({ count: 2, total: 100 });
+    expect(summarizeActiveAppointments([])).toEqual({ count: 0, total: 0 });
   });
 
   it("ordena agendamentos por data e horário e aplica os dois filtros", () => {

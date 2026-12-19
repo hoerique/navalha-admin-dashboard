@@ -16,8 +16,8 @@ export type Database = {
     Tables: {
       agendamentos: {
         Row: {
-          canceladoEm: number | null
-          criadoEm: number
+          cancelado_em: number | null
+          criado_em: number
           date: string
           id: string
           name: string
@@ -29,8 +29,8 @@ export type Database = {
         }
         ComputedFields: never
         Insert: {
-          canceladoEm?: number | null
-          criadoEm: number
+          cancelado_em?: number | null
+          criado_em: number
           date: string
           id?: string
           name: string
@@ -41,8 +41,8 @@ export type Database = {
           time: string
         }
         Update: {
-          canceladoEm?: number | null
-          criadoEm?: number
+          cancelado_em?: number | null
+          criado_em?: number
           date?: string
           id?: string
           name?: string
@@ -56,27 +56,24 @@ export type Database = {
       }
       clientes: {
         Row: {
-          bloqueadoAte: number | null
+          bloqueado_ate: number | null
           cancelamentos: number[]
-          criadoEm: number
-          id: string
+          criado_em: number
           name: string
           phone: string
         }
         ComputedFields: never
         Insert: {
-          bloqueadoAte?: number | null
+          bloqueado_ate?: number | null
           cancelamentos?: number[]
-          criadoEm: number
-          id?: string
+          criado_em: number
           name: string
           phone: string
         }
         Update: {
-          bloqueadoAte?: number | null
+          bloqueado_ate?: number | null
           cancelamentos?: number[]
-          criadoEm?: number
-          id?: string
+          criado_em?: number
           name?: string
           phone?: string
         }
