@@ -14,7 +14,74 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      agendamentos: {
+        Row: {
+          canceladoEm: number | null
+          criadoEm: number
+          date: string
+          id: string
+          name: string
+          phone: string
+          price: number
+          service: string
+          status: string
+          time: string
+        }
+        ComputedFields: never
+        Insert: {
+          canceladoEm?: number | null
+          criadoEm: number
+          date: string
+          id?: string
+          name: string
+          phone: string
+          price: number
+          service: string
+          status: string
+          time: string
+        }
+        Update: {
+          canceladoEm?: number | null
+          criadoEm?: number
+          date?: string
+          id?: string
+          name?: string
+          phone?: string
+          price?: number
+          service?: string
+          status?: string
+          time?: string
+        }
+        Relationships: []
+      }
+      clientes: {
+        Row: {
+          bloqueadoAte: number | null
+          cancelamentos: number[]
+          criadoEm: number
+          id: string
+          name: string
+          phone: string
+        }
+        ComputedFields: never
+        Insert: {
+          bloqueadoAte?: number | null
+          cancelamentos?: number[]
+          criadoEm: number
+          id?: string
+          name: string
+          phone: string
+        }
+        Update: {
+          bloqueadoAte?: number | null
+          cancelamentos?: number[]
+          criadoEm?: number
+          id?: string
+          name?: string
+          phone?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
