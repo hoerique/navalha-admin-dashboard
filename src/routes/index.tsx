@@ -25,7 +25,7 @@ import { z } from "zod";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { supabase } from "@/integrations/supabase/client";
-import { getBarbershopData } from "@/lib/barbershop.functions";
+import { fetchBarbershopData } from "@/lib/barbershop.data";
 import {
   countRecentCancellations,
   filterAppointments,
@@ -48,7 +48,7 @@ const searchSchema = z.object({
 
 const barbershopQueryOptions = queryOptions({
   queryKey: ["barbearia-navalha", "painel"],
-  queryFn: () => getBarbershopData(),
+  queryFn: () => fetchBarbershopData(),
   retry: false,
 });
 

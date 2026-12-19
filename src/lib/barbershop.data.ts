@@ -1,13 +1,16 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
 
+import { supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 import type { Agendamento, Cliente } from "./barbershop";
 
+export type BarbershopDataResult =
+  | { ok: true; agendamentos: Agendamento[]; clientes: Cliente[] }
+  | { ok: false };
+
 const PAGE_SIZE = 1000;
 
-export async function readAllAppointments(
-  client: SupabaseClient<Database>,
-): Promise<Agendamento[]> {
+async function readAllAppointments(client: SupabaseClient<Database>): Promise<Agendamento[]> {
   const rows: Agendamento[] = [];
   let offset = 0;
 
@@ -41,7 +44,7 @@ export async function readAllAppointments(
   }
 }
 
-export async function readAllClients(client: SupabaseClient<Database>): Promise<Cliente[]> {
+async function readAllClients(client: SupabaseClient<Database>): Promise<Cliente[]> {
   const rows: Cliente[] = [];
   let offset = 0;
 
@@ -67,5 +70,18 @@ export async function readAllClients(client: SupabaseClient<Database>): Promise<
       })),
     );
     offset += data.length;
+  }
+}
+
+export async function fetchBarbershopData(): Promise<BarbershopDataResult> {
+  try {
+    const [agendamentos, clientes] = await Promise.all([
+      readAllAppointments(supabase),
+      readAllClients(supabase),
+    ]);
+
+    return { ok: true, agendamentos, clientes };
+  } catch {
+    return { ok: false };
   }
 }
